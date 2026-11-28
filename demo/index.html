@@ -1,0 +1,655 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Press Send</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e8946c'/%3E%3Cpath d='M8 16.5 24 9l-5.5 15-3.2-6.3z' fill='%2315130f'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;
+--bg:#0c0b0a;--side:#100f0d;--panel:#15130f;--raised:#1c1915;--hover:#221e1a;--line:rgba(255,240,225,.07);--line2:rgba(255,240,225,.12);
+--ink:#f2ede5;--ink2:#bab2a6;--muted:#8a8278;--accent:#e8946c;--accent2:#f0b08f;--glow:rgba(232,148,108,.16);
+--s1:#3987e5;--s1t:#16325a;--s2:#d95926;--s2t:#4a2414;--deemph:#4a453f;
+--good:#58c48a;--warn:#e6b35c;--bad:#ef8a7a;
+--ease:cubic-bezier(.2,.8,.2,1);--r:12px;--sideW:248px}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.55 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(900px 520px at 12% -8%,var(--glow),transparent 60%),radial-gradient(700px 480px at 100% 0%,rgba(57,135,229,.08),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse 70% 50% at 50% 0%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse 70% 50% at 50% 0%,#000 20%,transparent 75%)}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.num,.tn{font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+.app{position:relative;z-index:1;display:grid;grid-template-columns:var(--sideW) 1fr;min-height:100vh}
+aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(21,19,15,.92),rgba(16,15,13,.92));border-right:1px solid var(--line);backdrop-filter:blur(14px);padding:18px 12px 14px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 20px}
+.mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,#f3a57f,#d9693a);display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 6px 22px -6px rgba(232,148,108,.6)}
+.mark svg{width:17px;height:17px}
+.word{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:21px;letter-spacing:-.01em;color:var(--ink)}
+nav{position:relative;display:flex;flex-direction:column;gap:2px}
+.ind{position:absolute;left:0;right:0;top:0;height:38px;border-radius:9px;background:var(--raised);box-shadow:0 0 0 1px var(--line2) inset;transition:transform .38s var(--ease),height .38s var(--ease);z-index:0}
+.ind::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.nav{position:relative;z-index:1;display:flex;align-items:center;gap:11px;width:100%;font:inherit;font-size:14px;color:var(--ink2);background:none;border:0;border-radius:9px;padding:9px 10px;cursor:pointer;text-align:left;transition:color .2s}
+.nav:hover{color:var(--ink)}
+.nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85;transition:transform .3s var(--ease)}
+.nav[aria-selected=true]{color:var(--ink)}
+.nav[aria-selected=true] svg{color:var(--accent);opacity:1;transform:scale(1.06)}
+.nav .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .n{font-size:12px;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:99px;padding:0 7px;line-height:19px}
+.navsep{height:1px;background:var(--line);margin:12px 10px}
+.side-foot{margin-top:auto;padding:12px 10px 0;font-size:12px;color:var(--muted);line-height:1.45}
+.side-foot button{font:inherit;font-size:13px;color:var(--ink2);background:var(--raised);border:1px solid var(--line2);border-radius:9px;padding:7px 10px;width:100%;cursor:pointer;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.side-foot button:hover{color:var(--ink);border-color:rgba(232,148,108,.4)}
+.side-foot svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}
+
+main{min-width:0;padding:34px 40px 120px;max-width:1320px}
+.panel{display:none}
+.panel.on{display:block;animation:enter .48s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(10px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+.panel.on .stagger>*{animation:rise .55s var(--ease) both}
+.panel.on .stagger>*:nth-child(2){animation-delay:.04s}.panel.on .stagger>*:nth-child(3){animation-delay:.08s}
+.panel.on .stagger>*:nth-child(4){animation-delay:.12s}.panel.on .stagger>*:nth-child(5){animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.head{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin:0 0 24px}
+.head>div{flex:1;min-width:280px}
+h1{font-size:34px;line-height:1.12;letter-spacing:-.025em;margin:0 0 8px;font-weight:650}
+.lede{font-size:16px;color:var(--ink2);margin:0;max-width:78ch}
+h2{font-size:17px;margin:34px 0 8px;font-weight:600;letter-spacing:-.01em}
+h3{font-size:15px;margin:0 0 2px}
+p.note{color:var(--ink2);margin:0 0 14px;max-width:80ch}
+.built{color:var(--muted);font-size:12.5px;margin:40px 0 0}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--raised);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+
+/* ---------- surfaces ---------- */
+.glass{background:linear-gradient(180deg,rgba(28,25,21,.85),rgba(21,19,15,.85));border:1px solid var(--line2);border-radius:var(--r);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 18px 40px -24px rgba(0,0,0,.7)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 12px}
+.stat{position:relative;padding:16px 18px 15px;overflow:hidden;transition:border-color .25s,transform .25s var(--ease)}
+.stat:hover{border-color:rgba(232,148,108,.35);transform:translateY(-2px)}
+.stat::after{content:"";position:absolute;inset:auto -30% -60% auto;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 70%);opacity:0;transition:opacity .3s}
+.stat:hover::after{opacity:1}
+.stat span{display:block;color:var(--ink2);font-size:13px}
+.stat b{display:block;font-size:32px;line-height:1.15;font-weight:650;margin:4px 0 2px;letter-spacing:-.02em}
+.stat b.words{font-size:19px;line-height:1.3;margin:8px 0 6px}
+.stat small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45}
+.stat .track{margin:9px 0 6px}
+.track{display:block;height:6px;border-radius:3px;background:var(--s1t);overflow:hidden}
+.track i{display:block;height:100%;background:var(--s1);border-radius:3px;transform-origin:left;animation:grow .9s var(--ease) both}
+.track.h{background:var(--s2t)}.track.h i{background:var(--s2)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.figrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin:12px 0}
+figure{margin:0;padding:18px 20px}
+figcaption{font-weight:600;margin:0 0 2px}
+figure p{color:var(--ink2);font-size:13px;margin:0 0 12px}
+.plot{position:relative;height:150px;margin:6px 0 0 26px;border-bottom:1px solid var(--line2)}
+.plot .gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.plot .gl span{position:absolute;left:-26px;top:-8px;width:20px;text-align:right;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;min-width:0;outline:0}
+.col i{display:block;width:100%;max-width:24px;background:var(--s1);border-radius:4px 4px 0 0;transform-origin:bottom;animation:up .8s var(--ease) both}
+.col i.rest{background:var(--deemph)}
+.col i+i{border-radius:0}
+@keyframes up{from{transform:scaleY(0)}to{transform:none}}
+.col:hover i,.col:focus-visible i{filter:brightness(1.2)}
+.col em{font-style:normal;font-size:11.5px;color:var(--ink2);line-height:1}
+.xaxis{display:flex;gap:2px;margin:4px 0 0 26px;font-size:11.5px;color:var(--muted)}
+.xaxis span{flex:1;min-width:0;white-space:nowrap;overflow:visible;text-align:center}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);margin:10px 0 0 26px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--s1);margin-right:5px;vertical-align:-1px}
+.legend i.rest{background:var(--deemph)}
+.hbars{display:grid;grid-template-columns:max-content 1fr;gap:8px 12px;align-items:center;font-size:13.5px}
+.hbars .bar{display:flex;align-items:center;gap:8px;min-width:0}
+.hbars .bar i{display:block;height:14px;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px;transform-origin:left;animation:grow .9s var(--ease) both}
+.hbars .bar b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--ink2)}
+figure details{margin-top:10px;font-size:13px}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:#f2ede5;color:#15130f;font-size:12.5px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:300px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;box-shadow:0 10px 30px -10px rgba(0,0,0,.6)}
+#tip.on{opacity:1;transform:none}
+
+/* ---------- tables ---------- */
+.filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12.5px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--ink2);border-radius:99px;padding:4px 11px;cursor:pointer;transition:all .2s var(--ease)}
+.chip:hover{color:var(--ink);border-color:rgba(232,148,108,.35)}
+.chip .n{color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:rgba(232,148,108,.14);color:var(--ink);border-color:rgba(232,148,108,.55)}
+.chip[aria-pressed=true] .n{color:var(--accent2)}
+.filters label{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:7px;cursor:pointer}
+.filters select,.filters input[type=search]{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line2);border-radius:9px;padding:6px 10px}
+.filters input[type=search]{min-width:230px}
+.filters input[type=search]:focus,.filters select:focus{outline:0;border-color:rgba(232,148,108,.6);box-shadow:0 0 0 3px var(--glow)}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+input[type=checkbox]:disabled{cursor:not-allowed;opacity:.35}
+.count{color:var(--muted);font-size:12.5px;margin-left:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+th,td{text-align:left;padding:7px 10px 7px 0;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--ink2);font-weight:500;border-top:0}
+td.q{width:38%}td.k{width:13%;color:var(--ink2)}
+table.grid{margin:0;min-width:900px}
+table.grid th,table.grid td{padding:11px 14px}
+table.grid th{white-space:nowrap;background:rgba(21,19,15,.96);position:sticky;top:0;z-index:2;font-size:12.5px;border-bottom:1px solid var(--line2)}
+table.grid th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+table.grid th button:hover{color:var(--ink)}
+table.grid th .q{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--line2);font-size:9.5px;color:var(--muted)}
+table.grid th[aria-sort] button{color:var(--ink)}
+table.grid th .arrow{font-size:9px;width:8px;display:inline-block;color:var(--accent)}
+table.grid tr.r{cursor:pointer;transition:background .18s}
+table.grid tr.r:hover{background:var(--hover)}
+table.grid tr.r.open{background:rgba(232,148,108,.06)}
+table.grid tr.r.picked{box-shadow:inset 3px 0 0 var(--accent)}
+table.grid td.num{white-space:nowrap}
+td.pickc{width:34px;padding-right:0!important}
+table.grid td:has(a.role){min-width:260px}
+a.role{color:var(--ink);font-weight:600}
+a.role:hover{color:var(--accent2);text-decoration:none}
+a.role .ext{display:inline-block;margin-left:4px;color:var(--muted);font-size:11px;transition:transform .2s var(--ease)}
+a.role:hover .ext{transform:translate(2px,-2px);color:var(--accent2)}
+.chev{font:inherit;background:none;border:0;color:var(--muted);cursor:pointer;padding:0 4px;margin-left:2px;transition:transform .3s var(--ease)}
+.chev[aria-expanded=true]{transform:rotate(90deg);color:var(--accent)}
+.sub{display:block;color:var(--ink2);font-size:12.5px;font-weight:400}
+.meter{display:inline-flex;align-items:center;gap:8px}
+.meter .track{width:60px}
+.meter b{font-weight:550;font-variant-numeric:tabular-nums;min-width:22px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid var(--line2);margin-right:6px;white-space:nowrap;color:var(--ink2)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.pill.ok{color:var(--good)}.pill.wait{color:var(--warn)}.pill.bad{color:var(--bad)}.pill.off{color:var(--muted)}
+a.pill.go{color:#15130f;background:linear-gradient(140deg,#f3a57f,#e07a4c);border-color:transparent;font-weight:600;box-shadow:0 6px 18px -8px rgba(232,148,108,.8);transition:transform .2s var(--ease),box-shadow .2s}
+a.pill.go::before{display:none}
+a.pill.go:hover{text-decoration:none;transform:translateY(-1px);box-shadow:0 10px 24px -8px rgba(232,148,108,.9)}
+tr.d>td{padding:0!important;border-top:0}
+.dwrap{padding:18px 20px 20px;background:linear-gradient(180deg,rgba(232,148,108,.05),transparent);border-bottom:1px solid var(--line);animation:open .38s var(--ease) both}
+@keyframes open{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px 30px}
+.dgrid h4{margin:0 0 8px;font-size:13.5px}
+.part{display:grid;grid-template-columns:110px 70px 64px;gap:2px 8px;align-items:center;font-size:12.5px;margin:0 0 7px}
+.part .pv{color:var(--ink2);font-variant-numeric:tabular-nums}
+.part .pnote{grid-column:1/-1;color:var(--muted)}
+.dnote{font-size:12.5px;color:var(--ink2);margin:10px 0 0}
+ul.tight{margin:6px 0 10px;padding-left:18px}ul.tight li{margin:3px 0}
+.empty{padding:28px 16px;color:var(--ink2);text-align:center}
+details.guide{margin:0 0 14px;font-size:13px}
+details.guide summary{cursor:pointer;color:var(--ink2);list-style:none;display:inline-flex;align-items:center;gap:6px}
+details.guide summary::-webkit-details-marker{display:none}
+details.guide summary::before{content:"?";display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--line2);font-size:10px}
+dl.defs{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:10px 0 0;padding:14px 16px}
+dl.defs dt{font-weight:600}dl.defs dd{margin:0;color:var(--ink2)}
+
+/* ---------- buttons, review cards ---------- */
+.btn,button.plain,.card button{font:inherit;font-size:13px;border:1px solid var(--line2);background:var(--raised);color:var(--ink);border-radius:9px;padding:7px 13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:border-color .2s,background .2s,transform .2s var(--ease)}
+.btn:hover,.card button:hover{border-color:rgba(232,148,108,.5);text-decoration:none}
+.btn.primary{background:linear-gradient(140deg,#f3a57f,#e07a4c);border-color:transparent;color:#15130f;font-weight:600}
+.btn.primary:hover{transform:translateY(-1px)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.meta{color:var(--ink2);font-size:13px;margin:0 0 10px}
+.card{background:linear-gradient(180deg,rgba(28,25,21,.85),rgba(21,19,15,.85));border:1px solid var(--line2);border-radius:var(--r);padding:20px 22px;margin:14px 0}
+.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:8px 0;font-size:14px}
+.thumbs{display:flex;gap:10px;margin:10px 0}.thumbs img{width:150px;border:1px solid var(--line2);border-radius:4px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--ink2)}
+.problem{color:var(--bad)}.advice{color:var(--warn)}
+#p-review h2:first-child{margin-top:0}
+
+/* ---------- batch bar and dialog ---------- */
+.bar{position:fixed;left:calc(var(--sideW) + 50%);bottom:22px;z-index:20;transform:translate(-50%,140%);opacity:0;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 18px;border-radius:14px;background:rgba(28,25,21,.92);border:1px solid rgba(232,148,108,.35);backdrop-filter:blur(16px);box-shadow:0 20px 50px -18px rgba(0,0,0,.8),0 0 0 6px rgba(232,148,108,.05);transition:transform .45s var(--ease),opacity .3s}
+.bar.on{transform:translate(-50%,0);opacity:1}
+.bar b{font-variant-numeric:tabular-nums}
+.bar .sp{color:var(--muted);font-size:12.5px}
+dialog{border:1px solid var(--line2);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(620px,92vw);box-shadow:0 30px 80px -20px rgba(0,0,0,.85)}
+dialog::backdrop{background:rgba(8,7,6,.6);backdrop-filter:blur(4px)}
+dialog[open]{animation:pop .35s var(--ease) both}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.dlg{padding:24px 26px}
+.dlg h2{margin:0 0 8px;font-size:20px}
+.dlg textarea{width:100%;min-height:170px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:12px;resize:vertical}
+
+/* ---------- small screens: sidebar becomes a bottom bar ---------- */
+@media (max-width:860px){
+  :root{--sideW:0px}
+  .app{grid-template-columns:1fr}
+  aside{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;z-index:30;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line2)}
+  .brand,.side-foot,.navsep,.ind{display:none}
+  nav{flex-direction:row;width:100%;justify-content:space-around}
+  .nav{flex-direction:column;gap:3px;font-size:10.5px;padding:6px 2px;width:auto;flex:1;align-items:center}
+  .nav .lbl{white-space:nowrap;max-width:68px;text-align:center}
+  .nav .n{display:none}
+  .nav[aria-selected=true]{background:var(--raised)}
+  main{padding:24px 16px 150px}
+  h1{font-size:28px}
+  .bar{left:50%;bottom:84px;width:calc(100% - 24px);justify-content:space-between}
+  .mobile-brand{display:flex!important}
+}
+.mobile-brand{display:none;align-items:center;gap:9px;margin:0 0 18px}
+</style></head><body>
+<div class="app">
+<aside>
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.6 20 4l-7.6 16.5-2.1-6.8z" fill="#15130f"/></svg></span><span class="word">Press Send</span></div>
+  <nav role="tablist" aria-label="Sections" aria-orientation="vertical" id="tabs"><div class="ind" id="ind"></div></nav>
+  <div class="side-foot">
+    <button type="button" id="guideBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.4M12 17h.01"/></svg>What the columns mean</button>
+    Built 2026-11-28 09:48 UTC<br>Rebuild with <code>jobhunt report</code>
+  </div>
+</aside>
+<main>
+  <div class="mobile-brand"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.6 20 4l-7.6 16.5-2.1-6.8z" fill="#15130f"/></svg></span><span class="word">Press Send</span></div>
+  <section class="panel" id="p-overview" role="tabpanel"></section>
+  <section class="panel" id="p-applied" role="tabpanel"></section>
+  <section class="panel" id="p-dream" role="tabpanel"></section>
+  <section class="panel" id="p-copenhagen" role="tabpanel"></section>
+  <section class="panel" id="p-remote" role="tabpanel"></section>
+  <section class="panel" id="p-review" role="tabpanel"><div class="head"><div><h1>To review</h1><p class="lede">Prepared applications, outreach drafts and the verdicts behind them. Nothing here has been sent.</p></div></div><div class="card"><h3>Prepared applications appear here</h3><p class="meta">In the live product each card holds the tailored CV, the planned answer to every form question and an outreach draft. The demo leaves them out.</p></div></section>
+</main>
+</div>
+<div class="bar" id="bar" role="region" aria-label="Next batch"><span><b id="barN">0</b> <span id="barWord">roles</span> picked</span><span class="sp" id="barSp"></span><button class="btn" id="barClear" type="button">Clear</button><button class="btn primary" id="barSubmit" type="button">Submit as next batch</button></div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="tip" role="status"></div>
+<span id="lede" hidden>8 applications sent, 2 prepared and waiting on you, 27 open roles that pass your screen</span>
+<script type="application/json" id="data">{"built":"2026-11-28 09:48 UTC","today":"2026-11-28","types":["AI","SaaS","Fintech","E-commerce","Consumer tech","Tech","Healthcare","Consumer goods","Travel & hospitality","Culture & events","Education","Nonprofit & public","Agency","Consultancy","Other","Unclassified"],"scores_from_pack":true,"stats":{"applied":8,"checked":4,"responses":4,"positive":2,"rate":50,"positive_rate":25,"by_outcome":{"rejected":3,"interview":1},"pipeline_sent":0,"target":null,"ready":0,"needs_you":2,"open_local":20,"open_remote":7,"east_named":10,"local_all":22,"remote_all":21,"pickable":30},"brand":"Press Send","applied":[{"date":"2026-09-14","company":"Glasswing Analytics","role":"Head of Product Marketing","location":"Copenhagen","url":"https://jobs.example.com/applied/0","type":"SaaS","sector":"product analytics","type_basis":"posting","type_quote":"Glasswing Analytics shows product teams what users actually do.","size":180,"size_label":"180","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":82,"history":61,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":"rejected","interviewed":false,"outcome_label":"Rejected","outcome_date":"2026-09-23","outcome_note":"","via":"you","basis":"title and employer only"},{"date":"2026-09-21","company":"Fernway","role":"Growth Lead","location":"Copenhagen","url":"https://jobs.example.com/applied/1","type":"E-commerce","sector":"plant delivery","type_basis":"posting","type_quote":"Fernway delivers plants and care kits across Europe.","size":90,"size_label":"90","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":82,"history":76,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":20.0,"max":25,"note":"E-commerce"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":16.0,"max":20,"note":"E-commerce employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":"interview","interviewed":false,"outcome_label":"Interview","outcome_date":"2026-09-30","outcome_note":"","via":"you","basis":"title and employer only"},{"date":"2026-09-29","company":"Tidewater Learning","role":"Head of Marketing","location":"Copenhagen","url":"https://jobs.example.com/applied/2","type":"Education","sector":"online courses for nurses","type_basis":"posting","type_quote":"Tidewater Learning trains nurses online.","size":120,"size_label":"120","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":72,"history":58,"ip":[{"name":"Work","points":24.5,"max":35,"note":"marketing leadership"},{"name":"Company type","points":12.5,"max":25,"note":"Education"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":24.8,"max":45,"note":"marketing leadership"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Education employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":null,"interviewed":false,"outcome_label":"Not checked","outcome_date":"","outcome_note":"","via":"you","basis":"title and employer only"},{"date":"2026-10-07","company":"Orbitmint","role":"Senior Growth Marketing Manager","location":"Copenhagen","url":"https://jobs.example.com/applied/3","type":"Consumer tech","sector":"budgeting app","type_basis":"posting","type_quote":"Orbitmint is a budgeting app with two million users.","size":70,"size_label":"70","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":79,"history":70,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":17.5,"max":25,"note":"Consumer tech"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":"rejected","interviewed":true,"outcome_label":"Rejected after interview","outcome_date":"2026-10-16","outcome_note":"","via":"you","basis":"title and employer only"},{"date":"2026-10-19","company":"Parcelpine","role":"Marketing Automation Manager","location":"Copenhagen","url":"https://jobs.example.com/applied/4","type":"Tech","sector":"parcel lockers","type_basis":"posting","type_quote":"Parcelpine builds and runs parcel lockers.","size":520,"size_label":"520","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":78,"history":79,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":7.5,"max":15,"note":"mid level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":17.0,"max":20,"note":"mid level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":null,"interviewed":false,"outcome_label":"Not checked","outcome_date":"","outcome_note":"","via":"you","basis":"title and employer only"},{"date":"2026-10-26","company":"Cobalt Crate","role":"Brand & Product Marketing Manager","location":"Copenhagen","url":"https://jobs.example.com/applied/5","type":"Consumer goods","sector":"outdoor gear","type_basis":"posting","type_quote":"Cobalt Crate designs outdoor gear that lasts.","size":300,"size_label":"300","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":58,"history":54,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":12.5,"max":25,"note":"Consumer goods"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":7.5,"max":15,"note":"mid level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":17.0,"max":20,"note":"mid level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer goods employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":"rejected","interviewed":false,"outcome_label":"Rejected","outcome_date":"2026-11-04","outcome_note":"","via":"you","basis":"title and employer only"},{"date":"2026-11-07","company":"Halberd Security","role":"Product Marketing Lead","location":"Copenhagen","url":"https://jobs.example.com/applied/6","type":"SaaS","sector":"identity security","type_basis":"posting","type_quote":"Halberd Security protects company identities.","size":1200,"size_label":"1,200","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":78,"history":67,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":null,"interviewed":false,"outcome_label":"Not checked","outcome_date":"","outcome_note":"","via":"you","basis":"title and employer only"},{"date":"2026-11-16","company":"Kestrel Freight","role":"Head of Lifecycle Marketing","location":"Copenhagen","url":"https://jobs.example.com/applied/7","type":"Tech","sector":"freight marketplace","type_basis":"posting","type_quote":"Kestrel Freight matches trucks with loads.","size":900,"size_label":"900","size_basis":"posting","size_note":"","sheet_east":null,"model":"unknown","interest":68,"history":64,"ip":[{"name":"Work","points":17.5,"max":35,"note":"CRM, lifecycle and retention"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":10.5,"max":15,"note":"working model not stated"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"CRM, lifecycle and retention"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"only the title is on file"}],"judged":null,"outcome":null,"interviewed":false,"outcome_label":"Not checked","outcome_date":"","outcome_note":"","via":"you","basis":"title and employer only"}],"open":[{"id":"ashby:novalume:27","company":"Novalume","title":"AI Marketing Lead","location":"Copenhagen","url":"https://jobs.example.com/novalume/27","apply_url":"https://jobs.example.com/novalume/27/apply","posted":"2026-11-26","track":"local","tier":"A","fresh":true,"type":"AI","sector":"AI video for training","type_basis":"posting","type_quote":"Novalume turns training manuals into short AI videos.","size":150,"size_label":"150","size_basis":"posting","size_note":"","model":"hybrid","interest":92,"history":64,"ip":[{"name":"Work","points":31.5,"max":35,"note":"AI and automation"},{"name":"Company type","points":22.5,"max":25,"note":"AI"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":22.5,"max":45,"note":"AI and automation"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":12.0,"max":20,"note":"AI employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"apply","judged":74,"reasons":["Your marketing automation record matches the core of this role."],"risks":["The posting asks for a named tool that is not in your fact bank."],"status":"Prepared, needs you","status_rank":1,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:northwindlabs:1","company":"Northwind Labs","title":"Director of Growth Marketing","location":"Copenhagen","url":"https://jobs.example.com/northwindlabs/1","apply_url":"https://jobs.example.com/northwindlabs/1/apply","posted":"2026-11-27","track":"local","tier":"A","fresh":true,"type":"AI","sector":"AI agents for support teams","type_basis":"posting","type_quote":"Northwind Labs builds AI agents that answer support tickets.","size":240,"size_label":"240","size_basis":"posting","size_note":"","model":"hybrid","interest":87,"history":66,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":22.5,"max":25,"note":"AI"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":12.0,"max":20,"note":"AI employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"apply","judged":82,"reasons":["Your marketing automation record matches the core of this role."],"risks":["The posting asks for a named tool that is not in your fact bank."],"status":"Prepared, needs you","status_rank":1,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:mosaicgrove:47","company":"Mosaic Grove","title":"Head of Growth","location":"Copenhagen","url":"https://jobs.example.com/mosaicgrove/47","apply_url":"https://jobs.example.com/mosaicgrove/47/apply","posted":"2026-11-26","track":"local","tier":"A","fresh":true,"type":"Nonprofit & public","sector":"climate nonprofit","type_basis":"posting","type_quote":"Mosaic Grove funds community climate projects.","size":60,"size_label":"60","size_basis":"posting","size_note":"","model":"hybrid","interest":77,"history":64,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":12.5,"max":25,"note":"Nonprofit & public"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Nonprofit & public employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"apply","judged":82,"reasons":["Your marketing automation record matches the core of this role."],"risks":["The posting asks for a named tool that is not in your fact bank."],"status":"Worth applying, not prepared","status_rank":2,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:mosaicgrove:49","company":"Mosaic Grove","title":"AI Marketing Lead","location":"Copenhagen","url":"https://jobs.example.com/mosaicgrove/49","apply_url":"https://jobs.example.com/mosaicgrove/49/apply","posted":"2026-11-25","track":"local","tier":"A","fresh":false,"type":"Nonprofit & public","sector":"climate nonprofit","type_basis":"posting","type_quote":"Mosaic Grove funds community climate projects.","size":60,"size_label":"60","size_basis":"posting","size_note":"","model":"hybrid","interest":82,"history":62,"ip":[{"name":"Work","points":31.5,"max":35,"note":"AI and automation"},{"name":"Company type","points":12.5,"max":25,"note":"Nonprofit & public"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":22.5,"max":45,"note":"AI and automation"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Nonprofit & public employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"apply","judged":86,"reasons":["Your marketing automation record matches the core of this role."],"risks":["The posting asks for a named tool that is not in your fact bank."],"status":"Worth applying, not prepared","status_rank":2,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:lanternfish:42","company":"Lanternfish","title":"AI Marketing Lead","location":"Copenhagen","url":"https://jobs.example.com/lanternfish/42","apply_url":"https://jobs.example.com/lanternfish/42/apply","posted":"2026-11-16","track":"local","tier":"A","fresh":false,"type":"SaaS","sector":"email platform for creators","type_basis":"posting","type_quote":"Lanternfish is the email platform creators choose.","size":210,"size_label":"210","size_basis":"posting","size_note":"","model":"hybrid","interest":95,"history":72,"ip":[{"name":"Work","points":31.5,"max":35,"note":"AI and automation"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":22.5,"max":45,"note":"AI and automation"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"hold","judged":62,"reasons":["Strong fit on the work."],"risks":["Five office days a week."],"status":"Your call","status_rank":3,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:riverlightpay:6","company":"Riverlight Pay","title":"Head of Marketing Automation","location":"Remote, Europe","url":"https://jobs.example.com/riverlightpay/6","apply_url":"https://jobs.example.com/riverlightpay/6/apply","posted":"2026-11-23","track":"remote","tier":"A","fresh":false,"type":"Fintech","sector":"payments for small shops","type_basis":"posting","type_quote":"Riverlight Pay runs card payments for 40,000 small shops.","size":650,"size_label":"650","size_basis":"posting","size_note":"","model":"remote","interest":90,"history":76,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":17.5,"max":25,"note":"Fintech"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Fintech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"hold","judged":62,"reasons":["Strong fit on the work."],"risks":["Five office days a week."],"status":"Your call","status_rank":3,"scope":"workable","east":null,"region":"other","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:lanternfish:41","company":"Lanternfish","title":"Head of Performance Marketing","location":"Copenhagen","url":"https://jobs.example.com/lanternfish/41","apply_url":"https://jobs.example.com/lanternfish/41/apply","posted":"2026-11-23","track":"local","tier":"A","fresh":false,"type":"SaaS","sector":"email platform for creators","type_basis":"posting","type_quote":"Lanternfish is the email platform creators choose.","size":210,"size_label":"210","size_basis":"posting","size_note":"","model":"hybrid","interest":88,"history":81,"ip":[{"name":"Work","points":24.5,"max":35,"note":"performance marketing"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":38.2,"max":45,"note":"performance marketing"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:quillstack:4","company":"Quillstack","title":"Head of Marketing Automation","location":"Copenhagen","url":"https://jobs.example.com/quillstack/4","apply_url":"https://jobs.example.com/quillstack/4/apply","posted":"2026-11-09","track":"local","tier":"A","fresh":false,"type":"SaaS","sector":"document workflow software","type_basis":"posting","type_quote":"Quillstack is the document workflow platform for legal teams.","size":410,"size_label":"410","size_basis":"posting","size_note":"","model":"hybrid","interest":96,"history":86,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:brightpathhealth:19","company":"Brightpath Health","title":"Senior Marketing Strategy Manager","location":"Copenhagen","url":"https://jobs.example.com/brightpathhealth/19","apply_url":"https://jobs.example.com/brightpathhealth/19/apply","posted":"2026-11-16","track":"local","tier":"A","fresh":false,"type":"Healthcare","sector":"physiotherapy clinics","type_basis":"posting","type_quote":"Brightpath Health runs 60 physiotherapy clinics.","size":800,"size_label":"800","size_basis":"posting","size_note":"","model":"hybrid","interest":72,"history":66,"ip":[{"name":"Work","points":24.5,"max":35,"note":"marketing strategy"},{"name":"Company type","points":12.5,"max":25,"note":"Healthcare"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":27.0,"max":45,"note":"marketing strategy"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Healthcare employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:northwindlabs:2","company":"Northwind Labs","title":"Senior Product Marketing Manager","location":"Remote, Europe","url":"https://jobs.example.com/northwindlabs/2","apply_url":"https://jobs.example.com/northwindlabs/2/apply","posted":"2026-11-16","track":"remote","tier":"A","fresh":false,"type":"AI","sector":"AI agents for support teams","type_basis":"posting","type_quote":"Northwind Labs builds AI agents that answer support tickets.","size":240,"size_label":"240","size_basis":"posting","size_note":"","model":"remote","interest":84,"history":59,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":22.5,"max":25,"note":"AI"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":12.0,"max":20,"note":"AI employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"workable","east":null,"region":"other","flags":[],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:cobaltcrate:24","company":"Cobalt Crate","title":"Marketing Automation Lead","location":"Remote, Europe","url":"https://jobs.example.com/cobaltcrate/24","apply_url":"https://jobs.example.com/cobaltcrate/24/apply","posted":"2026-11-27","track":"remote","tier":"B","fresh":true,"type":"Consumer goods","sector":"outdoor gear","type_basis":"posting","type_quote":"Cobalt Crate designs outdoor gear that lasts.","size":300,"size_label":"300","size_basis":"posting","size_note":"","model":"remote","interest":84,"history":82,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":12.5,"max":25,"note":"Consumer goods"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer goods employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"workable","east":null,"region":"other","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:glasswinganalytics:12","company":"Glasswing Analytics","title":"Senior Product Marketing Manager","location":"Remote, Europe","url":"https://jobs.example.com/glasswinganalytics/12","apply_url":"https://jobs.example.com/glasswinganalytics/12/apply","posted":"2026-11-27","track":"remote","tier":"B","fresh":true,"type":"SaaS","sector":"product analytics","type_basis":"posting","type_quote":"Glasswing Analytics shows product teams what users actually do.","size":180,"size_label":"180","size_basis":"posting","size_note":"","model":"remote","interest":86,"history":67,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"workable","east":null,"region":"other","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:cobaltcrate:23","company":"Cobalt Crate","title":"Head of Growth","location":"Remote, Europe","url":"https://jobs.example.com/cobaltcrate/23","apply_url":"https://jobs.example.com/cobaltcrate/23/apply","posted":"2026-11-26","track":"remote","tier":"B","fresh":true,"type":"Consumer goods","sector":"outdoor gear","type_basis":"posting","type_quote":"Cobalt Crate designs outdoor gear that lasts.","size":300,"size_label":"300","size_basis":"posting","size_note":"","model":"remote","interest":76,"history":64,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":12.5,"max":25,"note":"Consumer goods"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer goods employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"workable","east":null,"region":"other","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:tidewaterlearning:15","company":"Tidewater Learning","title":"Marketing Automation Lead","location":"Copenhagen","url":"https://jobs.example.com/tidewaterlearning/15","apply_url":"https://jobs.example.com/tidewaterlearning/15/apply","posted":"2026-11-25","track":"local","tier":"B","fresh":false,"type":"Education","sector":"online courses for nurses","type_basis":"posting","type_quote":"Tidewater Learning trains nurses online.","size":120,"size_label":"120","size_basis":"posting","size_note":"","model":"hybrid","interest":86,"history":82,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":12.5,"max":25,"note":"Education"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Education employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:kestrelfreight:43","company":"Kestrel Freight","title":"Head of Marketing Automation","location":"Copenhagen","url":"https://jobs.example.com/kestrelfreight/43","apply_url":"https://jobs.example.com/kestrelfreight/43/apply","posted":"2026-11-25","track":"local","tier":"B","fresh":false,"type":"Tech","sector":"freight marketplace","type_basis":"posting","type_quote":"Kestrel Freight matches trucks with loads.","size":900,"size_label":"900","size_basis":"posting","size_note":"","model":"hybrid","interest":88,"history":76,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:fernway:10","company":"Fernway","title":"Head of Growth","location":"Copenhagen","url":"https://jobs.example.com/fernway/10","apply_url":"https://jobs.example.com/fernway/10/apply","posted":"2026-11-25","track":"local","tier":"B","fresh":false,"type":"E-commerce","sector":"plant delivery","type_basis":"posting","type_quote":"Fernway delivers plants and care kits across Europe.","size":90,"size_label":"90","size_basis":"posting","size_note":"","model":"hybrid","interest":85,"history":70,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":20.0,"max":25,"note":"E-commerce"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":16.0,"max":20,"note":"E-commerce employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:parcelpine:33","company":"Parcelpine","title":"Head of Performance Marketing","location":"Copenhagen","url":"https://jobs.example.com/parcelpine/33","apply_url":"https://jobs.example.com/parcelpine/33/apply","posted":"2026-11-25","track":"local","tier":"B","fresh":false,"type":"Tech","sector":"parcel lockers","type_basis":"posting","type_quote":"Parcelpine builds and runs parcel lockers.","size":520,"size_label":"520","size_basis":"posting","size_note":"","model":"hybrid","interest":78,"history":71,"ip":[{"name":"Work","points":24.5,"max":35,"note":"performance marketing"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":38.2,"max":45,"note":"performance marketing"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:parcelpine:34","company":"Parcelpine","title":"Director of Growth Marketing","location":"Copenhagen","url":"https://jobs.example.com/parcelpine/34","apply_url":"https://jobs.example.com/parcelpine/34/apply","posted":"2026-11-23","track":"local","tier":"B","fresh":false,"type":"Tech","sector":"parcel lockers","type_basis":"posting","type_quote":"Parcelpine builds and runs parcel lockers.","size":520,"size_label":"520","size_basis":"posting","size_note":"","model":"hybrid","interest":79,"history":64,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:kestrelfreight:45","company":"Kestrel Freight","title":"Head of Growth","location":"Copenhagen","url":"https://jobs.example.com/kestrelfreight/45","apply_url":"https://jobs.example.com/kestrelfreight/45/apply","posted":"2026-11-23","track":"local","tier":"B","fresh":false,"type":"Tech","sector":"freight marketplace","type_basis":"posting","type_quote":"Kestrel Freight matches trucks with loads.","size":900,"size_label":"900","size_basis":"posting","size_note":"","model":"hybrid","interest":79,"history":64,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:orbitmint:35","company":"Orbitmint","title":"AI Marketing Lead","location":"Remote","url":"https://jobs.example.com/orbitmint/35","apply_url":"https://jobs.example.com/orbitmint/35/apply","posted":"2026-11-20","track":"remote","tier":"B","fresh":false,"type":"Consumer tech","sector":"budgeting app","type_basis":"posting","type_quote":"Orbitmint is a budgeting app with two million users.","size":70,"size_label":"70","size_basis":"posting","size_note":"","model":"remote","interest":89,"history":62,"ip":[{"name":"Work","points":31.5,"max":35,"note":"AI and automation"},{"name":"Company type","points":17.5,"max":25,"note":"Consumer tech"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":22.5,"max":45,"note":"AI and automation"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"workable","east":{"place":"Boston, MA","from":"the locations the posting lists"},"region":"east","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:orbitmint:36","company":"Orbitmint","title":"Marketing Automation Lead","location":"Copenhagen","url":"https://jobs.example.com/orbitmint/36","apply_url":"https://jobs.example.com/orbitmint/36/apply","posted":"2026-11-09","track":"local","tier":"B","fresh":false,"type":"Consumer tech","sector":"budgeting app","type_basis":"posting","type_quote":"Orbitmint is a budgeting app with two million users.","size":70,"size_label":"70","size_basis":"posting","size_note":"","model":"hybrid","interest":91,"history":82,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":17.5,"max":25,"note":"Consumer tech"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:kestrelfreight:44","company":"Kestrel Freight","title":"Director, Product Marketing","location":"Copenhagen","url":"https://jobs.example.com/kestrelfreight/44","apply_url":"https://jobs.example.com/kestrelfreight/44/apply","posted":"2026-11-16","track":"local","tier":"B","fresh":false,"type":"Tech","sector":"freight marketplace","type_basis":"posting","type_quote":"Kestrel Freight matches trucks with loads.","size":900,"size_label":"900","size_basis":"posting","size_note":"","model":"hybrid","interest":74,"history":51,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:saltmarshstudio:30","company":"Saltmarsh Studio","title":"Senior Product Marketing Manager","location":"Copenhagen","url":"https://jobs.example.com/saltmarshstudio/30","apply_url":"https://jobs.example.com/saltmarshstudio/30/apply","posted":"2026-11-09","track":"local","tier":"B","fresh":false,"type":"Agency","sector":"growth agency","type_basis":"posting","type_quote":"Saltmarsh Studio is a growth agency for consumer brands.","size":45,"size_label":"45","size_basis":"posting","size_note":"","model":"hybrid","interest":60,"history":55,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":5.0,"max":25,"note":"Agency"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":6.0,"max":10,"note":"under 50 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":8.0,"max":20,"note":"Agency employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["agency_hint"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:halberdsecurity:39","company":"Halberd Security","title":"Director, Product Marketing","location":"Copenhagen","url":"https://jobs.example.com/halberdsecurity/39","apply_url":"https://jobs.example.com/halberdsecurity/39/apply","posted":"2026-11-09","track":"local","tier":"B","fresh":false,"type":"SaaS","sector":"identity security","type_basis":"posting","type_quote":"Halberd Security protects company identities.","size":1200,"size_label":"1,200","size_basis":"posting","size_note":"","model":"hybrid","interest":82,"history":61,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:halberdsecurity:40","company":"Halberd Security","title":"Senior Marketing Strategy Manager","location":"Copenhagen","url":"https://jobs.example.com/halberdsecurity/40","apply_url":"https://jobs.example.com/halberdsecurity/40/apply","posted":"2026-11-09","track":"local","tier":"B","fresh":false,"type":"SaaS","sector":"identity security","type_basis":"posting","type_quote":"Halberd Security protects company identities.","size":1200,"size_label":"1,200","size_basis":"posting","size_note":"","model":"hybrid","interest":85,"history":76,"ip":[{"name":"Work","points":24.5,"max":35,"note":"marketing strategy"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":27.0,"max":45,"note":"marketing strategy"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:glasswinganalytics:11","company":"Glasswing Analytics","title":"Head of Growth","location":"Remote","url":"https://jobs.example.com/glasswinganalytics/11","apply_url":"https://jobs.example.com/glasswinganalytics/11/apply","posted":"2026-11-16","track":"remote","tier":"B","fresh":false,"type":"SaaS","sector":"product analytics","type_basis":"posting","type_quote":"Glasswing Analytics shows product teams what users actually do.","size":180,"size_label":"180","size_basis":"posting","size_note":"","model":"remote","interest":91,"history":74,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"workable","east":{"place":"Boston, MA","from":"the locations the posting lists"},"region":"east","flags":["prior_application_same_company"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:saltmarshstudio:29","company":"Saltmarsh Studio","title":"Head of Performance Marketing","location":"Copenhagen","url":"https://jobs.example.com/saltmarshstudio/29","apply_url":"https://jobs.example.com/saltmarshstudio/29/apply","posted":"2026-11-02","track":"local","tier":"B","fresh":false,"type":"Agency","sector":"growth agency","type_basis":"posting","type_quote":"Saltmarsh Studio is a growth agency for consumer brands.","size":45,"size_label":"45","size_basis":"posting","size_note":"","model":"hybrid","interest":64,"history":69,"ip":[{"name":"Work","points":24.5,"max":35,"note":"performance marketing"},{"name":"Company type","points":5.0,"max":25,"note":"Agency"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":6.0,"max":10,"note":"under 50 people"}],"hp":[{"name":"Function","points":38.2,"max":45,"note":"performance marketing"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":8.0,"max":20,"note":"Agency employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Not judged yet","status_rank":4,"scope":"n/a","east":null,"region":"","flags":["agency_hint"],"blocker":"","pool":"screen","pickable":true},{"id":"ashby:brightpathhealth:20","company":"Brightpath Health","title":"Director of Growth Marketing","location":"Remote, US","url":"https://jobs.example.com/brightpathhealth/20","apply_url":"https://jobs.example.com/brightpathhealth/20/apply","posted":"2026-11-27","track":"remote","tier":"X","fresh":false,"type":"Healthcare","sector":"physiotherapy clinics","type_basis":"posting","type_quote":"Brightpath Health runs 60 physiotherapy clinics.","size":800,"size_label":"800","size_basis":"posting","size_note":"","model":"remote","interest":76,"history":64,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":12.5,"max":25,"note":"Healthcare"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Healthcare employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":null,"region":"na","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:novalume:26","company":"Novalume","title":"Senior Marketing Strategy Manager","location":"New York, NY (Remote)","url":"https://jobs.example.com/novalume/26","apply_url":"https://jobs.example.com/novalume/26/apply","posted":"2026-11-27","track":"remote","tier":"X","fresh":false,"type":"AI","sector":"AI video for training","type_basis":"posting","type_quote":"Novalume turns training manuals into short AI videos.","size":150,"size_label":"150","size_basis":"posting","size_note":"","model":"remote","interest":87,"history":68,"ip":[{"name":"Work","points":24.5,"max":35,"note":"marketing strategy"},{"name":"Company type","points":22.5,"max":25,"note":"AI"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":27.0,"max":45,"note":"marketing strategy"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":12.0,"max":20,"note":"AI employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"New York, NY","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:fernway:9","company":"Fernway","title":"Marketing Automation Lead","location":"Atlanta, GA (Remote)","url":"https://jobs.example.com/fernway/9","apply_url":"https://jobs.example.com/fernway/9/apply","posted":"2026-11-26","track":"remote","tier":"X","fresh":false,"type":"E-commerce","sector":"plant delivery","type_basis":"posting","type_quote":"Fernway delivers plants and care kits across Europe.","size":90,"size_label":"90","size_basis":"posting","size_note":"","model":"remote","interest":95,"history":88,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":20.0,"max":25,"note":"E-commerce"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":16.0,"max":20,"note":"E-commerce employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"Atlanta, GA","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:halberdsecurity:37","company":"Halberd Security","title":"Head of Marketing","location":"New York, NY (Remote)","url":"https://jobs.example.com/halberdsecurity/37","apply_url":"https://jobs.example.com/halberdsecurity/37/apply","posted":"2026-11-25","track":"remote","tier":"X","fresh":false,"type":"SaaS","sector":"identity security","type_basis":"posting","type_quote":"Halberd Security protects company identities.","size":1200,"size_label":"1,200","size_basis":"posting","size_note":"","model":"remote","interest":86,"history":68,"ip":[{"name":"Work","points":24.5,"max":35,"note":"marketing leadership"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":24.8,"max":45,"note":"marketing leadership"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"New York, NY","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:brightpathhealth:17","company":"Brightpath Health","title":"AI Marketing Lead","location":"Remote, US","url":"https://jobs.example.com/brightpathhealth/17","apply_url":"https://jobs.example.com/brightpathhealth/17/apply","posted":"2026-11-20","track":"remote","tier":"X","fresh":false,"type":"Healthcare","sector":"physiotherapy clinics","type_basis":"posting","type_quote":"Brightpath Health runs 60 physiotherapy clinics.","size":800,"size_label":"800","size_basis":"posting","size_note":"","model":"remote","interest":81,"history":62,"ip":[{"name":"Work","points":31.5,"max":35,"note":"AI and automation"},{"name":"Company type","points":12.5,"max":25,"note":"Healthcare"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":22.5,"max":45,"note":"AI and automation"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Healthcare employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":null,"region":"na","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:novalume:25","company":"Novalume","title":"Marketing Automation Lead","location":"Remote, US","url":"https://jobs.example.com/novalume/25","apply_url":"https://jobs.example.com/novalume/25/apply","posted":"2026-11-20","track":"remote","tier":"X","fresh":false,"type":"AI","sector":"AI video for training","type_basis":"posting","type_quote":"Novalume turns training manuals into short AI videos.","size":150,"size_label":"150","size_basis":"posting","size_note":"","model":"remote","interest":98,"history":84,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":22.5,"max":25,"note":"AI"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":12.0,"max":20,"note":"AI employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":null,"region":"na","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:tidewaterlearning:14","company":"Tidewater Learning","title":"Head of Marketing","location":"Remote, US","url":"https://jobs.example.com/tidewaterlearning/14","apply_url":"https://jobs.example.com/tidewaterlearning/14/apply","posted":"2026-11-16","track":"remote","tier":"X","fresh":false,"type":"Education","sector":"online courses for nurses","type_basis":"posting","type_quote":"Tidewater Learning trains nurses online.","size":120,"size_label":"120","size_basis":"posting","size_note":"","model":"remote","interest":77,"history":58,"ip":[{"name":"Work","points":24.5,"max":35,"note":"marketing leadership"},{"name":"Company type","points":12.5,"max":25,"note":"Education"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":24.8,"max":45,"note":"marketing leadership"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Education employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":null,"region":"na","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:cobaltcrate:21","company":"Cobalt Crate","title":"Senior Product Marketing Manager","location":"Atlanta, GA (Remote)","url":"https://jobs.example.com/cobaltcrate/21","apply_url":"https://jobs.example.com/cobaltcrate/21/apply","posted":"2026-11-16","track":"remote","tier":"X","fresh":false,"type":"Consumer goods","sector":"outdoor gear","type_basis":"posting","type_quote":"Cobalt Crate designs outdoor gear that lasts.","size":300,"size_label":"300","size_basis":"posting","size_note":"","model":"remote","interest":70,"history":57,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":12.5,"max":25,"note":"Consumer goods"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer goods employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"Atlanta, GA","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:riverlightpay:7","company":"Riverlight Pay","title":"Head of Growth","location":"Atlanta, GA (Remote)","url":"https://jobs.example.com/riverlightpay/7","apply_url":"https://jobs.example.com/riverlightpay/7/apply","posted":"2026-11-09","track":"remote","tier":"X","fresh":false,"type":"Fintech","sector":"payments for small shops","type_basis":"posting","type_quote":"Riverlight Pay runs card payments for 40,000 small shops.","size":650,"size_label":"650","size_basis":"posting","size_note":"","model":"remote","interest":81,"history":64,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":17.5,"max":25,"note":"Fintech"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Fintech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"Atlanta, GA","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:tidewaterlearning:13","company":"Tidewater Learning","title":"Head of Performance Marketing","location":"Atlanta, GA (Remote)","url":"https://jobs.example.com/tidewaterlearning/13","apply_url":"https://jobs.example.com/tidewaterlearning/13/apply","posted":"2026-11-09","track":"remote","tier":"X","fresh":false,"type":"Education","sector":"online courses for nurses","type_basis":"posting","type_quote":"Tidewater Learning trains nurses online.","size":120,"size_label":"120","size_basis":"posting","size_note":"","model":"remote","interest":77,"history":71,"ip":[{"name":"Work","points":24.5,"max":35,"note":"performance marketing"},{"name":"Company type","points":12.5,"max":25,"note":"Education"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":38.2,"max":45,"note":"performance marketing"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Education employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"Atlanta, GA","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:parcelpine:32","company":"Parcelpine","title":"Marketing Automation Lead","location":"New York, NY (Remote)","url":"https://jobs.example.com/parcelpine/32","apply_url":"https://jobs.example.com/parcelpine/32/apply","posted":"2026-11-09","track":"remote","tier":"X","fresh":false,"type":"Tech","sector":"parcel lockers","type_basis":"posting","type_quote":"Parcelpine builds and runs parcel lockers.","size":520,"size_label":"520","size_basis":"posting","size_note":"","model":"remote","interest":90,"history":82,"ip":[{"name":"Work","points":35.0,"max":35,"note":"marketing automation and MarTech"},{"name":"Company type","points":17.5,"max":25,"note":"Tech"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":42.8,"max":45,"note":"marketing automation and MarTech"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Tech employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"New York, NY","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:cobaltcrate:22","company":"Cobalt Crate","title":"Head of Marketing","location":"Atlanta, GA (Remote)","url":"https://jobs.example.com/cobaltcrate/22","apply_url":"https://jobs.example.com/cobaltcrate/22/apply","posted":"2026-11-02","track":"remote","tier":"X","fresh":false,"type":"Consumer goods","sector":"outdoor gear","type_basis":"posting","type_quote":"Cobalt Crate designs outdoor gear that lasts.","size":300,"size_label":"300","size_basis":"posting","size_note":"","model":"remote","interest":74,"history":58,"ip":[{"name":"Work","points":24.5,"max":35,"note":"marketing leadership"},{"name":"Company type","points":12.5,"max":25,"note":"Consumer goods"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":24.8,"max":45,"note":"marketing leadership"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Consumer goods employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":{"place":"Atlanta, GA","from":"the posting's location field"},"region":"east","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:mosaicgrove:48","company":"Mosaic Grove","title":"Senior Product Marketing Manager","location":"Remote, US","url":"https://jobs.example.com/mosaicgrove/48","apply_url":"https://jobs.example.com/mosaicgrove/48/apply","posted":"2026-11-02","track":"remote","tier":"X","fresh":false,"type":"Nonprofit & public","sector":"climate nonprofit","type_basis":"posting","type_quote":"Mosaic Grove funds community climate projects.","size":60,"size_label":"60","size_basis":"posting","size_note":"","model":"remote","interest":74,"history":57,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":12.5,"max":25,"note":"Nonprofit & public"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":10.0,"max":20,"note":"Nonprofit & public employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"U.S. residents only","status_rank":7,"scope":"us_only","east":null,"region":"na","flags":[],"blocker":"U.S. residents only","pool":"wider","pickable":false},{"id":"ashby:northwindlabs:3","company":"Northwind Labs","title":"Head of Growth","location":"Copenhagen","url":"https://jobs.example.com/northwindlabs/3","apply_url":"https://jobs.example.com/northwindlabs/3/apply","posted":"2026-10-14","track":"local","tier":"X","fresh":false,"type":"AI","sector":"AI agents for support teams","type_basis":"posting","type_quote":"Northwind Labs builds AI agents that answer support tickets.","size":240,"size_label":"240","size_basis":"posting","size_note":"","model":"hybrid","interest":87,"history":66,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":22.5,"max":25,"note":"AI"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":10.0,"max":10,"note":"50 to 250 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":12.0,"max":20,"note":"AI employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Older than your search window","status_rank":4,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"Older than your search window","pool":"wider","pickable":true},{"id":"ashby:quillstack:5","company":"Quillstack","title":"Senior Product Marketing Manager","location":"Copenhagen","url":"https://jobs.example.com/quillstack/5","apply_url":"https://jobs.example.com/quillstack/5/apply","posted":"2026-10-14","track":"local","tier":"X","fresh":false,"type":"SaaS","sector":"document workflow software","type_basis":"posting","type_quote":"Quillstack is the document workflow platform for legal teams.","size":410,"size_label":"410","size_basis":"posting","size_note":"","model":"hybrid","interest":82,"history":67,"ip":[{"name":"Work","points":21.0,"max":35,"note":"product marketing"},{"name":"Company type","points":25.0,"max":25,"note":"SaaS"},{"name":"Working model","points":13.5,"max":15,"note":"hybrid"},{"name":"Level","points":15.0,"max":15,"note":"senior level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":18.0,"max":45,"note":"product marketing"},{"name":"Level","points":20.0,"max":20,"note":"senior level"},{"name":"Setting","points":20.0,"max":20,"note":"SaaS employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Older than your search window","status_rank":4,"scope":"n/a","east":null,"region":"","flags":[],"blocker":"Older than your search window","pool":"wider","pickable":true},{"id":"ashby:brightpathhealth:18","company":"Brightpath Health","title":"Head of Growth","location":"Remote, Europe","url":"https://jobs.example.com/brightpathhealth/18","apply_url":"https://jobs.example.com/brightpathhealth/18/apply","posted":"2026-10-14","track":"remote","tier":"X","fresh":false,"type":"Healthcare","sector":"physiotherapy clinics","type_basis":"posting","type_quote":"Brightpath Health runs 60 physiotherapy clinics.","size":800,"size_label":"800","size_basis":"posting","size_note":"","model":"remote","interest":76,"history":64,"ip":[{"name":"Work","points":26.2,"max":35,"note":"growth"},{"name":"Company type","points":12.5,"max":25,"note":"Healthcare"},{"name":"Working model","points":15.0,"max":15,"note":"remote"},{"name":"Level","points":15.0,"max":15,"note":"head or director level"},{"name":"Company size","points":7.0,"max":10,"note":"251 to 2,000 people"}],"hp":[{"name":"Function","points":31.5,"max":45,"note":"growth"},{"name":"Level","points":14.0,"max":20,"note":"head or director level"},{"name":"Setting","points":10.0,"max":20,"note":"Healthcare employer"},{"name":"Tools","points":9.0,"max":15,"note":"the posting names no tools"}],"verdict":"","judged":null,"reasons":[],"risks":[],"status":"Older than your search window","status_rank":4,"scope":"workable","east":null,"region":"other","flags":[],"blocker":"Older than your search window","pool":"wider","pickable":true}],"weeks":[{"week":"2026-09-14","count":1},{"week":"2026-09-21","count":1},{"week":"2026-09-28","count":1},{"week":"2026-10-05","count":1},{"week":"2026-10-12","count":0},{"week":"2026-10-19","count":1},{"week":"2026-10-26","count":1},{"week":"2026-11-02","count":1},{"week":"2026-11-09","count":0},{"week":"2026-11-16","count":1},{"week":"2026-11-23","count":0}],"by_type":[{"type":"SaaS","count":2},{"type":"Tech","count":2},{"type":"E-commerce","count":1},{"type":"Education","count":1},{"type":"Consumer tech","count":1},{"type":"Consumer goods","count":1}],"supply":{"days":28,"per_day":{"2026-11-01":{},"2026-11-02":{"B_local":1},"2026-11-03":{},"2026-11-04":{},"2026-11-05":{},"2026-11-06":{},"2026-11-07":{},"2026-11-08":{},"2026-11-09":{"A_local":1,"B_local":4},"2026-11-10":{},"2026-11-11":{},"2026-11-12":{},"2026-11-13":{},"2026-11-14":{},"2026-11-15":{},"2026-11-16":{"A_local":2,"A_remote":1,"B_local":1,"B_remote":1},"2026-11-17":{},"2026-11-18":{},"2026-11-19":{},"2026-11-20":{"B_remote":1},"2026-11-21":{},"2026-11-22":{},"2026-11-23":{"A_remote":1,"A_local":1,"B_local":2},"2026-11-24":{},"2026-11-25":{"A_local":1,"B_local":4},"2026-11-26":{"A_local":2,"B_remote":1},"2026-11-27":{"A_local":1,"B_remote":2},"2026-11-28":{}},"totals":{"A_local":8,"tier_A":10,"all":27,"A_remote":2,"B_remote":5,"tier_B":17,"B_local":12},"per_day_avg":{"A_local":0.29,"tier_A":0.36,"all":0.96,"A_remote":0.07,"B_remote":0.18,"tier_B":0.61,"B_local":0.43},"boards":0,"open_jobs_scanned":49},"live":[{"name":"Example Employer In Process","reason":"active interview process"}],"outcomes":{"interview":"Interview","offer":"Offer","rejected":"Rejected","no_reply":"No reply","withdrawn":"Withdrawn"}}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? esc(u) : '#';
+const typeRank = t => { const i = D.types.indexOf(t); return i < 0 ? 999 : i; };
+const fmt = n => (Math.round(n * 10) / 10).toString();
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dayLabel = iso => { const p = (iso || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + MONTHS[+p[1] - 1] : iso; };
+const S = D.stats;
+
+/* ---------- what each column means (tooltips and the guide) ---------- */
+const DEF = {
+  pick: 'Tick roles you want applied to next, then press Submit as next batch. Roles you could not do from Denmark cannot be ticked.',
+  interest: 'Interest match, 0 to 100: how closely the job matches what you say you want (the work, company type, working model, level and company size). Open a row to see each part.',
+  history: 'History match, 0 to 100: how closely the job matches what your record shows you have done (function, level, setting and tools). Open a row to see each part.',
+  judged: 'Judged fit, 0 to 100: the score Claude gave after reading the full posting against your fact bank. Blank until a posting has been judged. 70 or more with no blocker means worth applying.',
+  type: 'Company type, from the posting where it says, otherwise from general knowledge. Open a row to see the source.',
+  size: 'Employees, from the posting, your own company sheets, or the Danish company register (which counts the Danish entity only). A band like 51–200 is shown as its range and scored at its middle. Blank when neither says.',
+  posted: 'The date the posting went up, from the job board or feed.',
+  status: 'Where the role stands. Prepared, needs you opens the application so you can finish it yourself.',
+  role: 'Select the title to open the listing. Select anywhere else on the row for the details.',
+  east: 'A U.S. East Coast place, from the posting itself or from your company sheets.',
+  scope: 'Whether the posting lets the hire live in Europe. U.S. residents only cannot be done from Denmark.',
+  sent: 'The date you sent the application.',
+  outcome: 'What came back, as recorded from your inbox. No reply means the inbox was searched and holds only the automatic receipt. Not checked means nobody has looked yet.',
+};
+function guideHtml() {
+  const rows = [['Interest', DEF.interest], ['History', DEF.history], ['Judged fit', DEF.judged], ['Size', DEF.size], ['Status', DEF.status], ['Pick', DEF.pick]];
+  return `<dl class="defs glass">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+}
+
+/* ---------- navigation ---------- */
+const ICON = {
+  overview: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+  applied: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+  dream: '<path d="m12 3.2 2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9L3.4 9.5l6-.8z"/>',
+  copenhagen: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  remote: '<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.3 2.4 3.4 5.3 3.4 8.6s-1.1 6.2-3.4 8.6c-2.3-2.4-3.4-5.3-3.4-8.6S9.7 5.8 12 3.4z"/>',
+  review: '<path d="M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5M4 13.5 6.4 5.6A2 2 0 0 1 8.3 4h7.4a2 2 0 0 1 1.9 1.6l2.4 7.9M4 13.5h4.5l1.2 2h4.6l1.2-2H20"/>',
+};
+const TABS = [
+  ['overview', 'Overview', null],
+  ['applied', 'Applied', D.applied.length],
+  ['dream', 'Dream jobs', D.open.filter(r => r.pickable).length],
+  ['copenhagen', 'Copenhagen', S.local_all],
+  ['remote', 'Remote and U.S. East Coast', S.remote_all],
+  ['review', 'To review', S.ready + S.needs_you],
+];
+const tabsEl = $('#tabs'), ind = $('#ind');
+tabsEl.insertAdjacentHTML('beforeend', TABS.map(([id, label, n], i) =>
+  (i === 5 ? '<div class="navsep"></div>' : '') +
+  `<button class="nav" role="tab" id="t-${id}" aria-controls="p-${id}" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg><span class="lbl">${esc(id === 'remote' && innerWidth < 860 ? 'Remote' : label)}</span>${n == null ? '' : `<span class="n">${n}</span>`}</button>`).join(''));
+function moveInd(b) { ind.style.transform = `translateY(${b.offsetTop}px)`; ind.style.height = b.offsetHeight + 'px'; }
+function show(id, focus) {
+  if (!TABS.some(t => t[0] === id)) id = 'overview';
+  TABS.forEach(([t]) => {
+    const on = t === id, b = $('#t-' + t), p = $('#p-' + t);
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    if (on) { p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); moveInd(b); if (focus) b.focus(); }
+    else p.classList.remove('on');
+  });
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  window.scrollTo({top: 0, behavior: 'instant' in window ? 'instant' : 'auto'});
+}
+tabsEl.addEventListener('click', e => { const b = e.target.closest('.nav'); if (b) show(b.id.slice(2)); });
+tabsEl.addEventListener('keydown', e => {
+  if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+  e.preventDefault();
+  const i = TABS.findIndex(t => $('#t-' + t[0]).getAttribute('aria-selected') === 'true');
+  const fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+  show(TABS[(i + (fwd ? 1 : TABS.length - 1)) % TABS.length][0], true);
+});
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+window.addEventListener('resize', () => { const b = $('.nav[aria-selected=true]'); if (b) moveInd(b); });
+
+/* ---------- tooltip (hover and keyboard; the guide covers touch) ---------- */
+const tip = $('#tip');
+function tipAt(el, x, y) {
+  tip.textContent = el.dataset.tip; tip.classList.add('on');
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x + 12)) + 'px';
+  tip.style.top = (y - r.height - 12 < 8 ? y + 18 : y - r.height - 12) + 'px';
+}
+document.addEventListener('mousemove', e => { const el = e.target.closest('[data-tip]'); el ? tipAt(el, e.clientX, e.clientY) : tip.classList.remove('on'); });
+document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el) { const r = el.getBoundingClientRect(); tipAt(el, r.left + r.width / 2, r.top); } });
+document.addEventListener('focusout', () => tip.classList.remove('on'));
+document.addEventListener('scroll', () => tip.classList.remove('on'), true);
+
+/* ---------- small pieces ---------- */
+const head = (title, lede) => `<div class="head"><div><h1>${esc(title)}</h1><p class="lede">${lede}</p></div></div>`;
+const meter = (v, cls) => `<span class="meter"><span class="track ${cls || ''}"><i style="width:${v}%"></i></span><b>${v}</b></span>`;
+const partsHtml = (list, cls) => list.map(p =>
+  `<div class="part"><span>${esc(p.name)}</span><span class="track ${cls || ''}"><i style="width:${p.max ? p.points / p.max * 100 : 0}%"></i></span>` +
+  `<span class="pv">${fmt(p.points)} of ${p.max}</span><span class="pnote">${esc(p.note)}</span></div>`).join('');
+const BASIS = {posting: 'from the posting', knowledge: 'from general knowledge of the company, not checked', unknown: 'not on file'};
+const SIZE_BASIS = {posting: 'the posting', sheet: 'your company sheet', register: 'the Danish company register (Danish entity only)', estimate: 'an estimate, not checked'};
+function typeCell(r) { return `${esc(r.type)}${r.sector ? `<span class="sub">${esc(r.sector)}</span>` : ''}`; }
+function sizeCell(r) {
+  if (!r.size) return '<span class="sub">not on file</span>';
+  return `<span class="tn">${esc(r.size_label || Number(r.size).toLocaleString('en'))}</span><span class="sub">${esc({posting: 'posting', sheet: 'your sheet', register: 'DK register', estimate: 'estimate'}[r.size_basis] || r.size_basis)}</span>`;
+}
+function typeLine(r) {
+  let s = `Company type: ${esc(r.type)} (${BASIS[r.type_basis] || esc(r.type_basis)})`;
+  if (r.type_quote) s += `. ${r.type_basis === 'posting' ? 'It says: ' : ''}“${esc(r.type_quote)}”`;
+  if (r.size) s += `. Size: ${esc(r.size_label || r.size)} people, from ${esc(SIZE_BASIS[r.size_basis] || r.size_basis)}${r.size_note ? ` (${esc(r.size_note)})` : ''}`;
+  return s + '.';
+}
+function statusPill(r) {
+  if (r.status_rank === 1) {
+    const href = r.apply_url || r.url;
+    return `<a class="pill go" href="${safeUrl(href)}" target="_blank" rel="noopener" data-tip="Opens the application so you can finish it yourself. Claude's planned answers and CV are under To review.">${esc(r.status)} →</a>`;
+  }
+  const cls = r.status_rank <= 0 ? 'ok' : (r.status_rank <= 3 ? 'wait' : (r.status_rank >= 6 ? 'off' : ''));
+  return `<span class="pill ${cls}">${esc(r.status)}</span>`;
+}
+function outcomePill(r) {
+  const cls = r.interviewed ? 'wait' : ({interview: 'ok', offer: 'ok', rejected: 'bad'}[r.outcome] || 'off');
+  return `<span class="pill ${cls}">${esc(r.outcome_label)}</span>${r.outcome_date ? `<span class="sub">${esc(dayLabel(r.outcome_date))}</span>` : ''}`;
+}
+
+/* ---------- picks for the next batch ---------- */
+const KEY = 'presssend.picks';
+const PICKS = new Set((() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } })()
+  .filter(id => D.open.some(r => r.id === id && r.pickable)));
+const byId = Object.fromEntries(D.open.map(r => [r.id, r]));
+const grids = [];
+function savePicks() { try { localStorage.setItem(KEY, JSON.stringify([...PICKS])); } catch (e) {} drawBar(); }
+function drawBar() {
+  const n = PICKS.size;
+  $('#barN').textContent = n; $('#barWord').textContent = n === 1 ? 'role' : 'roles';
+  $('#barSp').textContent = n > 25 ? 'Batches are capped at 25' : '';
+  $('#barSubmit').disabled = n > 25;
+  $('#bar').classList.toggle('on', n > 0);
+}
+function batchText() {
+  const rows = [...PICKS].map(id => byId[id]).filter(Boolean);
+  return `Next batch from ${D.brand}: please prepare applications for ${rows.length === 1 ? 'this role' : `these ${rows.length} roles, in this order`}.\n` +
+    rows.map((r, i) => `${i + 1}. ${r.id}  ${r.title} at ${r.company}`).join('\n');
+}
+$('#barClear').addEventListener('click', () => { PICKS.clear(); savePicks(); grids.forEach(g => g()); });
+$('#barSubmit').addEventListener('click', () => {
+  const text = batchText(), dlg = $('#dlg');
+  try { localStorage.setItem(KEY + '.batch', JSON.stringify({saved: new Date().toISOString(), ids: [...PICKS]})); } catch (e) {}
+  $('#dlgBody').innerHTML = `<h2>Batch saved</h2><p class="note">This page cannot reach Claude by itself. Copy the message below and paste it into your Claude session. Claude prepares each one, and nothing is submitted until you say so.</p>` +
+    `<textarea readonly id="batchText">${esc(text)}</textarea><div class="row"><button class="btn primary" type="button" id="copyBatch">Copy message</button><button class="btn" type="button" id="closeDlg">Close</button></div>`;
+  dlg.showModal();
+  $('#copyBatch').addEventListener('click', e => {
+    const t = $('#batchText'); t.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(() => document.execCommand('copy'))
+      .finally(() => { e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy message', 1400); });
+  });
+  $('#closeDlg').addEventListener('click', () => dlg.close());
+});
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') e.target.close(); });
+
+/* ---------- sortable, filterable table ---------- */
+function grid(host, cfg) {
+  const st = {key: cfg.sort[0], dir: cfg.sort[1], types: new Set(), q: '', open: new Set(), flags: {}};
+  (cfg.toggles || []).forEach(t => st.flags[t.key] = !!t.on);
+  (cfg.selects || []).forEach(s => st.flags[s.key] = s.value || '');
+  const keyOf = r => r.id || (r.company + '|' + r.role + '|' + r.date);
+  const base = () => cfg.rows.filter(r => (cfg.toggles || []).every(t => t.test(r, st.flags[t.key])) &&
+    (cfg.selects || []).every(s => s.test(r, st.flags[s.key])));
+  const visible = () => base().filter(r => (!st.types.size || st.types.has(r.type)) &&
+    (!st.q || (r.company + ' ' + (r.title || r.role) + ' ' + r.type + ' ' + r.sector + ' ' + r.location).toLowerCase().includes(st.q)));
+  function sorted(rows) {
+    const col = cfg.cols.find(c => c.key === st.key), sign = st.dir === 'asc' ? 1 : -1;
+    return rows.slice().sort((a, b) => {
+      const x = col.val(a), y = col.val(b);
+      if (x == null && y != null) return 1;
+      if (y == null && x != null) return -1;
+      const c = x < y ? -1 : (x > y ? 1 : 0);
+      return c ? c * sign : ((b.interest - a.interest) || String(a.company).localeCompare(String(b.company)));
+    });
+  }
+  function draw() {
+    const rows = sorted(visible()), pool = base(), counts = {};
+    pool.forEach(r => counts[r.type] = (counts[r.type] || 0) + 1);
+    const types = Object.keys(counts).sort((a, b) => typeRank(a) - typeRank(b));
+    const chips = `<button class="chip" data-type="" aria-pressed="${!st.types.size}">All<span class="n">${pool.length}</span></button>` +
+      types.map(t => `<button class="chip" data-type="${esc(t)}" aria-pressed="${st.types.has(t)}">${esc(t)}<span class="n">${counts[t]}</span></button>`).join('');
+    const selects = (cfg.selects || []).map(s => `<label>${esc(s.label)} <select data-select="${s.key}">` +
+      s.options.map(o => `<option value="${esc(o[0])}"${st.flags[s.key] === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`).join('') + `</select></label>`).join('');
+    const toggles = (cfg.toggles || []).map(t => `<label><input type="checkbox" data-toggle="${t.key}"${st.flags[t.key] ? ' checked' : ''}> ${esc(t.label)}</label>`).join('');
+    const headRow = cfg.cols.map(c => {
+      const on = c.key === st.key, tipText = DEF[c.def || c.key];
+      if (c.key === 'pick') return `<th data-tip="${esc(DEF.pick)}">Pick</th>`;
+      return `<th${on ? ` aria-sort="${st.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}${tipText ? ` data-tip="${esc(tipText)}"` : ''}><button data-sort="${c.key}">${esc(c.label)}${tipText ? '<span class="q" aria-hidden="true">?</span>' : ''}<span class="arrow">${on ? (st.dir === 'asc' ? '▲' : '▼') : ''}</span></button></th>`;
+    }).join('');
+    const body = rows.map(r => {
+      const k = keyOf(r), open = st.open.has(k);
+      return `<tr class="r${open ? ' open' : ''}${PICKS.has(r.id) ? ' picked' : ''}" data-k="${esc(k)}">${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.key === 'pick' ? ' pickc' : ''}">${c.cell(r, open)}</td>`).join('')}</tr>` +
+        (open ? `<tr class="d"><td colspan="${cfg.cols.length}"><div class="dwrap">${cfg.detail(r)}</div></td></tr>` : '');
+    }).join('');
+    host.innerHTML = `<div class="filters"><div class="chips" role="group" aria-label="Company type">${chips}</div></div>` +
+      `<div class="filters">${selects}${toggles}<input type="search" placeholder="Search company or role" aria-label="Search company or role" value="${esc(st.q)}">` +
+      `<span class="count">${plural(rows.length, cfg.noun)} shown${cfg.countNote ? ' · ' + cfg.countNote(rows) : ''}</span></div>` +
+      `<div class="scroll glass"><table class="grid"><thead><tr>${headRow}</tr></thead><tbody>${body}</tbody></table>` +
+      (rows.length ? '' : `<div class="empty">${esc(cfg.empty || 'Nothing matches these filters.')}</div>`) + `</div>`;
+  }
+  function toggle(k, focusChev) {
+    st.open.has(k) ? st.open.delete(k) : st.open.add(k);
+    draw();
+    if (focusChev) { const again = [...host.querySelectorAll('tr.r')].find(tr => tr.dataset.k === k); if (again) $('.chev', again)?.focus(); }
+  }
+  host.addEventListener('click', e => {
+    const s = e.target.closest('[data-sort]'), c = e.target.closest('.chip'), chev = e.target.closest('.chev'), tr = e.target.closest('tr.r');
+    if (s) {
+      const col = cfg.cols.find(x => x.key === s.dataset.sort);
+      if (st.key === col.key) st.dir = st.dir === 'asc' ? 'desc' : 'asc'; else { st.key = col.key; st.dir = col.first || 'desc'; }
+      draw();
+    } else if (c) {
+      const t = c.dataset.type;
+      if (!t) st.types.clear(); else st.types.has(t) ? st.types.delete(t) : st.types.add(t);
+      draw();
+    } else if (chev) {
+      toggle(chev.closest('tr').dataset.k, true);
+    } else if (tr && !e.target.closest('a,input,label,select,button')) {
+      if (window.getSelection && String(window.getSelection()).length) return;
+      toggle(tr.dataset.k, false);
+    }
+  });
+  host.addEventListener('change', e => {
+    const t = e.target.dataset.toggle, s = e.target.dataset.select, p = e.target.dataset.pick;
+    if (t) { st.flags[t] = e.target.checked; draw(); }
+    if (s) { st.flags[s] = e.target.value; draw(); }
+    if (p) { e.target.checked ? PICKS.add(p) : PICKS.delete(p); savePicks(); grids.forEach(g => g()); }
+  });
+  host.addEventListener('input', e => {
+    if (e.target.type !== 'search') return;
+    st.q = e.target.value.trim().toLowerCase(); draw();
+    const box = $('input[type=search]', host); box.focus(); box.setSelectionRange(box.value.length, box.value.length);
+  });
+  grids.push(draw);
+  draw();
+}
+
+function scoreDetail(r, extra) {
+  return `<div class="dgrid"><div><h4>Interest match: ${r.interest} of 100</h4>${partsHtml(r.ip)}</div>` +
+    `<div><h4>History match: ${r.history} of 100</h4>${partsHtml(r.hp, 'h')}</div>${extra || ''}</div>` +
+    `<p class="dnote">${typeLine(r)}</p>`;
+}
+const short = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const roleCell = (title, url, sub, open) =>
+  `<a class="role" href="${safeUrl(url)}" target="_blank" rel="noopener">${esc(title)}<span class="ext" aria-hidden="true">↗</span></a>` +
+  `<button class="chev" type="button" aria-expanded="${open}" aria-label="Details for ${esc(title)}">›</button><span class="sub">${sub}</span>`;
+const COL = {
+  pick: {key: 'pick', label: 'Pick', val: r => PICKS.has(r.id) ? 0 : 1,
+    cell: r => r.pickable ? `<input type="checkbox" data-pick="${esc(r.id)}" aria-label="Pick ${esc(r.title)}"${PICKS.has(r.id) ? ' checked' : ''}>`
+      : `<input type="checkbox" disabled aria-label="Cannot be picked" data-tip="${esc(r.blocker || (r.verdict === 'skip' ? 'Set aside after a full read' : 'Already sent'))}">`},
+  interest: {key: 'interest', label: 'Interest', num: 1, val: r => r.interest, cell: r => meter(r.interest)},
+  history: {key: 'history', label: 'History', num: 1, val: r => r.history, cell: r => meter(r.history, 'h')},
+  judged: {key: 'judged', label: 'Judged fit', num: 1, val: r => r.judged, cell: r => r.judged == null ? '<span class="sub">not judged</span>' : `<b class="tn">${r.judged}</b>`},
+  type: {key: 'type', label: 'Company type', first: 'asc', val: r => typeRank(r.type), cell: typeCell},
+  size: {key: 'size', label: 'Size', num: 1, val: r => r.size || null, cell: sizeCell},
+  posted: {key: 'posted', label: 'Posted', num: 1, val: r => r.posted || null, cell: r => r.posted ? esc(dayLabel(r.posted)) + (r.fresh ? '<span class="sub">last 72 hours</span>' : '') : '<span class="sub">no date</span>'},
+  status: {key: 'status', label: 'Status', first: 'asc', val: r => r.status_rank, cell: statusPill},
+  role: {key: 'role', label: 'Role', first: 'asc', val: r => (r.title || '').toLowerCase(),
+    cell: (r, open) => roleCell(r.title, r.url, `${esc(r.company)} · ${esc(short(r.location, 48))}`, open)},
+};
+function openDetail(r) {
+  let why = '';
+  if (r.reasons.length || r.risks.length) {
+    why = `<div><h4>${r.verdict === 'skip' ? 'Why it was set aside' : (r.verdict === 'hold' ? 'Why it is your call' : 'Why it is worth applying')}</h4>` +
+      (r.reasons.length ? `<ul class="tight">${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
+      (r.risks.length ? `<ul class="tight">${r.risks.map(x => `<li class="advice">${esc(x)}</li>`).join('')}</ul>` : '') + `</div>`;
+  } else if (r.blocker) {
+    why = `<div><h4>Why it is outside your screen</h4><ul class="tight"><li>${esc(r.blocker)}.${r.pickable ? ' You can still pick it.' : ' It cannot be done from Denmark, so it cannot be picked.'}</li></ul></div>`;
+  }
+  const east = r.east ? `<p class="dnote">U.S. East Coast: “${esc(r.east.place)}”, from ${esc(r.east.from)}.</p>` : '';
+  return scoreDetail(r, why) + east +
+    `<div class="row"><a class="btn" href="${safeUrl(r.url)}" target="_blank" rel="noopener">Open the listing ↗</a>` +
+    (r.apply_url && r.apply_url !== r.url ? `<a class="btn" href="${safeUrl(r.apply_url)}" target="_blank" rel="noopener">Open the application ↗</a>` : '') +
+    `<span class="meta" style="margin:0">${esc(r.id)}</span></div>`;
+}
+const hideSkips = {key: 'skips', label: 'Show roles set aside after a read', on: false, test: (r, on) => on || r.verdict !== 'skip'};
+const doableNote = rows => `${rows.filter(r => r.pickable).length} doable from Denmark`;
+
+/* ---------- overview ---------- */
+(function overview() {
+  const tiles = [];
+  tiles.push(`<div class="stat glass"><span>Applications sent</span><b class="tn">${S.applied}</b><small>${S.pipeline_sent ? plural(S.pipeline_sent, 'of them') + ' through the pipeline' : 'All from your application log'}</small></div>`);
+  if (S.rate == null) {
+    tiles.push(`<div class="stat glass"><span>Response rate</span><b class="words">No outcomes recorded</b><small>0 of ${S.applied} applications have been checked for a reply</small></div>`);
+  } else {
+    tiles.push(`<div class="stat glass"><span>Response rate</span><b class="tn">${S.rate}%</b><span class="track"><i style="width:${S.rate}%"></i></span>` +
+      `<small>${plural(S.responses, 'reply', 'replies')} to ${plural(S.applied, 'application')}` +
+      `${S.checked < S.applied ? `; ${S.applied - S.checked} not checked yet` : ''}. Counts only applications in your log.</small></div>`);
+    tiles.push(`<div class="stat glass"><span>Reached an interview</span><b class="tn">${S.positive_rate}%</b><span class="track h"><i style="width:${S.positive_rate}%"></i></span>` +
+      `<small>${plural(S.positive, 'application')} of ${S.applied} sent</small></div>`);
+  }
+  tiles.push(`<div class="stat glass"><span>Prepared and waiting on you</span><b class="tn">${S.ready + S.needs_you}</b><small>${S.ready} ready to send, ${S.needs_you} need an answer from you</small></div>`);
+  tiles.push(`<div class="stat glass"><span>Open roles you could apply to</span><b class="tn">${S.pickable}</b><small>${S.open_local + S.open_remote} pass your full screen; the rest are older postings</small></div>`);
+
+  const wmax = Math.max(1, ...D.weeks.map(w => w.count));
+  const top = Math.max(2, wmax + 2 - (wmax % 2));
+  const peak = D.weeks.findIndex(w => w.count === wmax);
+  const weekCols = D.weeks.map((w, i) =>
+    `<div class="col" tabindex="0" data-tip="Week of ${esc(dayLabel(w.week))}: ${plural(w.count, 'application')}">${i === peak && w.count ? `<em>${w.count}</em>` : ''}<i style="height:${w.count / top * 100}%;animation-delay:${i * 18}ms"></i></div>`).join('');
+  const weekAxis = D.weeks.map((w, i) => {
+    const first = i === 0 || w.week.slice(5, 7) !== D.weeks[i - 1].week.slice(5, 7);
+    return `<span>${first ? MONTHS[+w.week.slice(5, 7) - 1] : ''}</span>`;
+  }).join('');
+  const weeksFig = D.weeks.length ? `<figure class="glass"><figcaption>Applications per week</figcaption><p>Weeks start on Monday. Every application is listed under Applied.</p>` +
+    `<div class="plot"><div class="gl" style="top:0"><span>${top}</span></div><div class="gl" style="top:50%"><span>${top / 2}</span></div><div class="cols">${weekCols}</div></div>` +
+    `<div class="xaxis">${weekAxis}</div>` +
+    `<details><summary>Show as a table</summary><table><tr><th>Week of</th><th>Applications</th></tr>${D.weeks.map(w => `<tr><td>${esc(dayLabel(w.week))}</td><td>${w.count}</td></tr>`).join('')}</table></details></figure>` : '';
+
+  const tmax = Math.max(1, ...D.by_type.map(t => t.count));
+  const typeFig = D.by_type.length ? `<figure class="glass"><figcaption>Where you have applied, by company type</figcaption><p>Counted from the applications sent so far.</p><div class="hbars">` +
+    D.by_type.map(t => `<span>${esc(t.type)}</span><span class="bar" tabindex="0" data-tip="${esc(t.type)}: ${plural(t.count, 'application')}"><i style="width:${t.count / tmax * 78}%"></i><b>${t.count}</b></span>`).join('') +
+    `</div></figure>` : '';
+
+  const days = Object.entries(D.supply.per_day);
+  const split = c => { let a = 0, b = 0; for (const k in c) (k[0] === 'A' ? a += c[k] : (k[0] === 'B' ? b += c[k] : 0)); return [a, b]; };
+  const dmax = Math.max(1, ...days.map(([, c]) => split(c)[0] + split(c)[1]));
+  const dtop = Math.max(2, dmax + 2 - (dmax % 2));
+  const dayCols = days.map(([d, c], i) => { const [a, b] = split(c);
+    return `<div class="col" tabindex="0" data-tip="${esc(dayLabel(d))}: ${plural(a, 'strong match', 'strong matches')}, ${b} to read">${a ? `<i style="height:${a / dtop * 100}%;animation-delay:${i * 12}ms"></i>` : ''}${b ? `<i class="rest" style="height:${b / dtop * 100}%;animation-delay:${i * 12}ms"></i>` : ''}</div>`; }).join('');
+  const dayAxis = days.map(([d], i) => `<span>${i % 7 === 0 ? esc(dayLabel(d)) : ''}</span>`).join('');
+  const avg = D.supply.per_day_avg || {};
+  const supplyFig = `<figure class="glass"><figcaption>New roles per day that pass your screen</figcaption>` +
+    `<p>Last ${D.supply.days} days, from the posting dates on ${D.supply.boards} employer boards and the job feeds (${Number(D.supply.open_jobs_scanned).toLocaleString('en')} open postings scanned). About ${avg.tier_A || 0} strong and ${avg.tier_B || 0} to read per day.</p>` +
+    `<div class="plot"><div class="gl" style="top:0"><span>${dtop}</span></div><div class="gl" style="top:50%"><span>${dtop / 2}</span></div><div class="cols">${dayCols}</div></div>` +
+    `<div class="xaxis">${dayAxis}</div><div class="legend"><span><i></i>Strong match</span><span><i class="rest"></i>Needs a read</span></div>` +
+    `<details><summary>Show as a table</summary><table><tr><th>Day</th><th>Strong</th><th>To read</th></tr>${days.map(([d, c]) => { const [a, b] = split(c); return `<tr><td>${esc(dayLabel(d))}</td><td>${a}</td><td>${b}</td></tr>`; }).join('')}</table></details></figure>`;
+
+  const live = D.live.length ? `<h2>Employers with a live process</h2><p class="note">On hold in the pipeline: never applied to or messaged automatically, and not counted in the response rate.</p>` +
+    `<div class="scroll glass"><table class="grid" style="min-width:0"><thead><tr><th>Employer</th><th>What is on record</th></tr></thead><tbody>${D.live.map(l => `<tr><td><b>${esc(l.name)}</b></td><td>${esc(l.reason)}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const defaults = D.scores_from_pack ? '' : '<p class="note">The pack has no interests.yaml, so the interest and history scores use flat built-in values.</p>';
+  $('#p-overview').innerHTML = head('Overview', esc(document.getElementById('lede').textContent)) +
+    `<div class="stats stagger">${tiles.join('')}</div><div class="figrow stagger">${weeksFig}${typeFig}</div><div class="figrow">${supplyFig}</div>${defaults}${live}`;
+})();
+
+/* ---------- applied ---------- */
+(function applied() {
+  const host = document.createElement('div'), p = $('#p-applied');
+  p.innerHTML = head('Applied', 'Every application you have sent. Sort by any column; select a row to see what its scores are made of, or the role title to open the listing.') +
+    `<details class="guide"><summary>What the columns mean</summary>${guideHtml()}</details>`;
+  p.appendChild(host);
+  grid(host, {
+    rows: D.applied, noun: 'application', sort: ['date', 'desc'],
+    selects: [{key: 'outcome', label: 'Outcome', value: '', options: [['', 'All'], ['none', 'Not checked']].concat(Object.entries(D.outcomes)),
+      test: (r, v) => !v || (v === 'none' ? !r.outcome : r.outcome === v)}],
+    cols: [
+      {key: 'date', label: 'Sent', def: 'sent', num: 1, val: r => r.date || null, cell: r => `<span style="white-space:nowrap">${esc(dayLabel(r.date))} ${esc((r.date || '').slice(0, 4))}</span>`},
+      {key: 'role', label: 'Role', first: 'asc', val: r => (r.company || '').toLowerCase(),
+        cell: (r, open) => roleCell(r.role, r.url, `${esc(r.company)} · ${esc(r.location)}`, open)},
+      COL.type, COL.size, COL.interest, COL.history,
+      {key: 'outcome', label: 'Outcome', first: 'asc', val: r => ({offer: 0, interview: 1, rejected: r.interviewed ? 1.5 : 2, no_reply: 3, withdrawn: 4}[r.outcome] ?? 5), cell: outcomePill},
+    ],
+    detail: r => scoreDetail(r) + (r.outcome_note ? `<p class="dnote">Outcome note: ${esc(r.outcome_note)}</p>` : '') +
+      `<p class="dnote">Scored from the ${esc(r.basis)}. Sent by ${esc(r.via)}.</p>` +
+      `<div class="row"><a class="btn" href="${safeUrl(r.url)}" target="_blank" rel="noopener">Open the listing ↗</a></div>`,
+  });
+})();
+
+/* ---------- dream jobs, Copenhagen, remote ---------- */
+(function open() {
+  const mk = (id, title, lede) => { const p = $('#p-' + id), host = document.createElement('div');
+    p.innerHTML = head(title, lede) + `<details class="guide"><summary>What the columns mean</summary>${guideHtml()}</details>`; p.appendChild(host); return host; };
+  const cantDo = {key: 'bound', label: 'Include roles you cannot do from Denmark', on: false, test: (r, on) => on || r.pickable || r.verdict === 'skip'};
+
+  grid(mk('dream', 'Dream jobs', 'Open roles ranked by how closely they match what you want. Tick the ones you want next and press Submit as next batch.'), {
+    rows: D.open, noun: 'role', sort: ['interest', 'desc'], toggles: [hideSkips, cantDo], countNote: doableNote,
+    cols: [COL.pick, COL.interest, COL.role, COL.size, COL.history, COL.judged, COL.type, COL.status], detail: openDetail});
+
+  grid(mk('copenhagen', 'Copenhagen', `Open roles in the Copenhagen area, grouped by company type in the order you prefer them. ${S.open_local} pass your full screen; ${S.local_all - S.open_local} more are older than your search window.`), {
+    rows: D.open.filter(r => r.track === 'local'), noun: 'role', sort: ['type', 'asc'], toggles: [hideSkips],
+    cols: [COL.pick, COL.type, COL.role, COL.size, COL.interest, COL.history, COL.judged, COL.posted, COL.status], detail: openDetail,
+    empty: 'No open Copenhagen roles match these filters.'});
+
+  const remote = D.open.filter(r => r.track === 'remote');
+  const n = k => remote.filter(r => r.verdict !== 'skip' && (k === 'all' || r.region === k)).length;
+  const doable = remote.filter(r => r.pickable).length;
+  grid(mk('remote', 'Remote and U.S. East Coast', `${S.remote_all} open remote roles with a title you want, East Coast first. Only ${doable} can be done from Denmark; the rest are limited to U.S. residents or another region and are shown so you can see the market.`), {
+    rows: remote, noun: 'role', sort: ['scope', 'asc'], toggles: [hideSkips], countNote: doableNote,
+    selects: [{key: 'region', label: 'Where the company sits', value: 'all',
+      options: [['all', `All remote roles (${n('all')})`], ['east', `U.S. East Coast named (${n('east')})`], ['na', `Elsewhere in North America (${n('na')})`], ['other', `Europe, elsewhere or not stated (${n('other')})`]],
+      test: (r, v) => v === 'all' || r.region === v},
+      {key: 'doable', label: 'From Denmark', value: '', options: [['', 'All'], ['yes', 'Doable from Denmark'], ['no', 'Not doable']],
+      test: (r, v) => !v || (v === 'yes' ? r.pickable : !r.pickable)}],
+    cols: [COL.pick, COL.role,
+      {key: 'east', label: 'East Coast base', first: 'asc', val: r => r.east ? 0 : 1, cell: r => r.east ? esc(r.east.place) : '<span class="sub">not named</span>'},
+      {key: 'scope', label: 'From Denmark', first: 'asc', val: r => (r.pickable ? 0 : 2) + (r.east ? 0 : 1) + (r.scope === 'workable' ? 0 : .5),
+        cell: r => r.pickable ? (r.scope === 'workable' ? '<span class="pill ok">Allows Europe</span>' : '<span class="pill wait">Not stated</span>') : `<span class="pill off">${esc(r.blocker || 'Not doable')}</span>`},
+      COL.type, COL.size, COL.interest, COL.history, COL.status], detail: openDetail,
+    empty: 'No remote roles match these filters.'});
+})();
+
+/* ---------- guide, copy buttons in the review cards ---------- */
+$('#guideBtn').addEventListener('click', () => {
+  $('#dlgBody').innerHTML = `<h2>What the columns mean</h2>${guideHtml()}<div class="row"><button class="btn" type="button" id="closeDlg">Close</button></div>`;
+  $('#dlg').showModal(); $('#closeDlg').addEventListener('click', () => $('#dlg').close());
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const t = document.getElementById(b.dataset.copy).innerText;
+  navigator.clipboard.writeText(t).then(() => { const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => b.textContent = o, 1200); });
+});
+
+drawBar();
+show(location.hash.slice(1) || 'overview');
+</script>
+</body></html>
